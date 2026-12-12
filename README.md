@@ -121,7 +121,7 @@ resources.Laravext.Routes(route,
 	laravext.Handle("/login", auth.ShowLogin),
 )
 
-resources.Laravext.Routes(route.Middleware(auth.Required{}), laravext.Only("/dashboard", "/settings"))
+resources.Laravext.Routes(route.Middleware(auth.Authenticate{}), laravext.Only("/dashboard", "/settings"))
 ```
 
 `Only` and `Except` take URIs and match everything under them. A handler renders with `laravext.Render`, and keeps its page's conventions:
@@ -143,7 +143,39 @@ laravext.Render(props,
 )
 ```
 
+`Nexus` registers one page, like `Route::nexus` in PHP. It renders the page with no props when the handler is nil, and its route takes `Name`, `Middleware`, `Without`, `Where`, `WithHead`, `Limits` and `Timeout`:
+
+```go
+resources.Laravext.Nexus(route, "/", nil).Name("home")
+resources.Laravext.Nexus(guest, "/reset-password/{token}", nil).Name("password.reset")
+resources.Laravext.Nexus(authenticated, "/verify-email", verification.Notice).Name("verification.notice")
+```
+
 `resources.Laravext.Pages()` lists every page with its URI, name and conventions.
+
+## Localized routing
+
+With localization on, `Routes` and `Nexus` also register each page at its translated URI in every locale but the default one, and the names and middleware you give a page apply to all of its routes:
+
+```go
+laravext.New(Nexus, func(cfg *laravext.Config) {
+	cfg.Localization.Enabled = true
+	cfg.Localization.Locales = []string{"en", "pt", "es"}
+	cfg.Localization.Lang = Lang // an fs.FS with pt/routes.json and es/routes.json
+})
+```
+
+```json
+{
+    "dashboard": "painel",
+    "reset-password/{token}": "redefinir-senha/{token}",
+    "settings/profile": "configuracoes/perfil"
+}
+```
+
+`/dashboard` is then also served at `/pt/painel`, named `pt.dashboard`. The keys are URIs without their leading slash (`/` for the root page), and a page without a translation gets no route in that locale. `Translations` takes them as a map instead, and wins over the files. `Prefix` (on unless set) starts each URI with its locale, and `RouteName` changes how the routes are named. Two routes resolving to the same URI fail at boot.
+
+A route registered with `route.Get` isn't localized; register pages with `Nexus` to localize them.
 
 ## Shared props and view data
 
@@ -183,6 +215,8 @@ The variables are the PHP package's, so a `.env` carries over. `LARAVEXT_FILE_EX
 | `LARAVEXT_JAVASCRIPT_SERVER_SIDE_RENDERING_ENABLED` | `false` | Render full page loads on the SSR server |
 | `LARAVEXT_JAVASCRIPT_SERVER_SIDE_RENDERING_URL` | `http://localhost:13714/render` | |
 | `LARAVEXT_JAVASCRIPT_SERVER_SIDE_RENDERING_FORWARDED_HEADERS` | `Cookie,Accept-Language,User-Agent` | |
+| `APP_LOCALES` | `APP_LOCALE` | The locales of localized routing, separated by commas |
+| `APP_LOCALE` | `en` | The default locale, whose routes are the pages' own URIs |
 
 Functions passed to `laravext.New` run after the environment is read, and win over it:
 
@@ -196,7 +230,8 @@ laravext.New(Nexus, func(cfg *laravext.Config) {
 
 ## Differences from the PHP package
 
-- Routes can't be overridden by registering a URI twice; use `Only`, `Except` and `Handle`.
+- Routes can't be overridden by registering a URI twice; use `Only`, `Except` and `Handle`. For the same reason, two localized routes resolving to one URI fail at boot instead of the later one winning.
+- Route translations come from JSON files in an `fs.FS`, or a map, instead of `lang/{locale}/routes.php`, and `RouteName` replaces the `RouteLocalizer` class.
 - Conventions come from the embedded file system, so there is no routing cache to warm or clear.
 - Strands are view functions instead of Blade directives.
 - The intended URL is read from the session key `url.intended`, as `auth` writes it.

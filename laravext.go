@@ -22,6 +22,7 @@
 package laravext
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"html/template"
@@ -65,6 +66,8 @@ type Config struct {
 	// error files. LARAVEXT_FILE_EXTENSIONS sets them, separated by commas.
 	Extensions []string
 	SSR        SSRConfig
+	// Localization registers each page at its translated URIs too.
+	Localization LocalizationConfig
 }
 
 // SSRConfig holds the server-side rendering settings.
@@ -96,6 +99,12 @@ func defaults() Config {
 			ForwardedHeaders: []string{"Cookie", "Accept-Language", "User-Agent"},
 			Timeout:          5 * time.Second,
 		},
+		Localization: LocalizationConfig{
+			DefaultLocale:   "en",
+			Prefix:          true,
+			TranslationFile: "routes",
+			RouteName:       defaultRouteName,
+		},
 	}
 }
 
@@ -105,10 +114,11 @@ type Laravext struct {
 	fsys      fs.FS
 	configure []func(cfg *Config)
 
-	mu    sync.RWMutex
-	cfg   Config
-	pages []Page
-	byURI map[string]*Page
+	mu           sync.RWMutex
+	cfg          Config
+	pages        []Page
+	byURI        map[string]*Page
+	translations map[string]map[string]string
 }
 
 // New returns the package for the nexus directory fsys. Each configure
@@ -136,6 +146,8 @@ func (l *Laravext) Register(app *laravel.Registrar) error {
 	if headers := env.List("LARAVEXT_JAVASCRIPT_SERVER_SIDE_RENDERING_FORWARDED_HEADERS"); len(headers) > 0 {
 		cfg.SSR.ForwardedHeaders = headers
 	}
+	cfg.Localization.DefaultLocale = env.String("APP_LOCALE", cfg.Localization.DefaultLocale)
+	cfg.Localization.Locales = env.List("APP_LOCALES")
 
 	if err := l.load(cfg); err != nil {
 		return err
@@ -157,10 +169,23 @@ func (l *Laravext) load(cfg Config) error {
 	for _, change := range l.configure {
 		change(&cfg)
 	}
+	if len(cfg.Localization.Locales) == 0 {
+		cfg.Localization.Locales = []string{cfg.Localization.DefaultLocale}
+	}
+	cfg.Localization.TranslationFile = cmp.Or(cfg.Localization.TranslationFile, "routes")
+	if cfg.Localization.RouteName == nil {
+		cfg.Localization.RouteName = defaultRouteName
+	}
 
 	pages, err := parse(l.fsys, cfg.Extensions, cfg.CaseSensitive)
 	if err != nil {
 		return err
+	}
+	var translations map[string]map[string]string
+	if cfg.Localization.Enabled {
+		if translations, err = cfg.Localization.translations(); err != nil {
+			return err
+		}
 	}
 	byURI := make(map[string]*Page, len(pages))
 	for i := range pages {
@@ -169,7 +194,7 @@ func (l *Laravext) load(cfg Config) error {
 
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	l.cfg, l.pages, l.byURI = cfg, pages, byURI
+	l.cfg, l.pages, l.byURI, l.translations = cfg, pages, byURI, translations
 
 	return nil
 }
@@ -196,6 +221,16 @@ func (l *Laravext) Pages() []Page {
 	_, pages, _ := l.loaded()
 
 	return slices.Clone(pages)
+}
+
+// localeTranslations returns the URI translations of each locale other
+// than the default one, or nil when localized routing is off.
+func (l *Laravext) localeTranslations() map[string]map[string]string {
+	l.loaded()
+	l.mu.RLock()
+	defer l.mu.RUnlock()
+
+	return l.translations
 }
 
 // page returns the page whose route has the URI pattern uri.
@@ -267,11 +302,7 @@ func (l *Laravext) Routes(route *routing.Router, options ...RouteOption) {
 			continue
 		}
 
-		handler := o.handlers[page.URI]
-		if handler == nil {
-			handler = func(r *web.Request) *web.Response { return Render(nil) }
-		}
-		registered := route.Get(page.URI, withPage(page, handler))
+		registered := l.register(route, page.URI, page, o.handlers[page.URI])
 		if cfg.RouteNaming && page.Name != "" {
 			registered.Name(page.Name)
 		}
@@ -295,6 +326,8 @@ type pageKey struct{}
 // route's router added to its URI.
 func withPage(page *Page, handler web.Handler) web.Handler {
 	return func(r *web.Request) *web.Response {
-		return handler(r.WithContext(context.WithValue(r.Context(), pageKey{}, page)))
+		// Respond finishes the response with this request, so Render, which
+		// waits for the request its response is finished with, sees the page.
+		return handler.Respond(r.WithContext(context.WithValue(r.Context(), pageKey{}, page)))
 	}
 }

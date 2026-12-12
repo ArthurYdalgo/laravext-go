@@ -471,3 +471,14 @@ func TestRenderNeedsTheMiddleware(t *testing.T) {
 
 	client.Get("/login").AssertInternalServerError()
 }
+
+func TestPagesOnAPrefixedRouterKeepTheirConventions(t *testing.T) {
+	client := newApp(t, app{routes: func(l *laravext.Laravext, route *routing.Router) {
+		l.Routes(route.Prefix("/admin"), laravext.Only("/login"))
+	}})
+
+	data := visit(client).Get("/admin/login").AssertOK().JSON[answer]().PageData
+	if value(data.Nexus.Page) != "(guest)/login/page.tsx" || value(data.Nexus.Layout) != "(guest)/layout.tsx" {
+		t.Errorf("nexus: %+v", data.Nexus)
+	}
+}
