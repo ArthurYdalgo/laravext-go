@@ -51,14 +51,15 @@ type Config struct {
 	ForcePageVisit bool
 	// URLIntended sends the session's intended URL, pulling it from the
 	// session, so the client's visit function can redirect there.
-	// LARAVEXT_URL_INTENDED sets it, and it is on unless set.
+	// LARAVEXT_ROUTER_URL_INTENDED_IS_ENABLED sets it, and it is on unless set.
 	URLIntended bool
 	// CaseSensitive keeps the case of the nexus directories in route URIs,
-	// which are lowercased otherwise. LARAVEXT_ROUTER_CASE_SENSITIVE sets it.
+	// which are lowercased otherwise. LARAVEXT_ROUTER_IS_CASE_SENSITIVE sets
+	// it.
 	CaseSensitive bool
 	// RouteNaming names each route after its URI's segments, such as
-	// "settings.profile". LARAVEXT_ROUTER_ROUTE_NAMING sets it, and it is on
-	// unless set.
+	// "settings.profile". LARAVEXT_ROUTER_ROUTE_NAMING_IS_ENABLED sets it,
+	// and it is on unless set.
 	RouteNaming bool
 	// Extensions are the file extensions of page, layout, middleware, and
 	// error files. LARAVEXT_FILE_EXTENSIONS sets them, separated by commas.
@@ -69,13 +70,15 @@ type Config struct {
 // SSRConfig holds the server-side rendering settings.
 type SSRConfig struct {
 	// Enabled sends each full page load to the SSR server.
-	// LARAVEXT_SSR sets it.
+	// LARAVEXT_JAVASCRIPT_SERVER_SIDE_RENDERING_ENABLED sets it.
 	Enabled bool
-	// URL is the SSR server's render endpoint. LARAVEXT_SSR_URL sets it, and
-	// it defaults to http://127.0.0.1:13714/render.
+	// URL is the SSR server's render endpoint.
+	// LARAVEXT_JAVASCRIPT_SERVER_SIDE_RENDERING_URL sets it, and it defaults
+	// to http://localhost:13714/render.
 	URL string
 	// ForwardedHeaders are the request headers sent to the SSR server.
-	// LARAVEXT_SSR_FORWARDED_HEADERS sets them, separated by commas.
+	// LARAVEXT_JAVASCRIPT_SERVER_SIDE_RENDERING_FORWARDED_HEADERS sets them,
+	// separated by commas.
 	ForwardedHeaders []string
 	// Timeout is how long a page waits for the SSR server before it's sent
 	// without server-side rendering.
@@ -89,7 +92,7 @@ func defaults() Config {
 		RouteNaming: true,
 		Extensions:  []string{"jsx", "tsx", "js", "ts", "vue"},
 		SSR: SSRConfig{
-			URL:              "http://127.0.0.1:13714/render",
+			URL:              "http://localhost:13714/render",
 			ForwardedHeaders: []string{"Cookie", "Accept-Language", "User-Agent"},
 			Timeout:          5 * time.Second,
 		},
@@ -122,15 +125,15 @@ func (l *Laravext) Register(app *laravel.Registrar) error {
 	cfg.RootView = env.String("LARAVEXT_ROOT_VIEW", cfg.RootView)
 	cfg.Version = env.String("LARAVEXT_VERSION", cfg.Version)
 	cfg.ForcePageVisit = env.Bool("LARAVEXT_FORCE_PAGE_VISIT", cfg.ForcePageVisit)
-	cfg.URLIntended = env.Bool("LARAVEXT_URL_INTENDED", cfg.URLIntended)
-	cfg.CaseSensitive = env.Bool("LARAVEXT_ROUTER_CASE_SENSITIVE", cfg.CaseSensitive)
-	cfg.RouteNaming = env.Bool("LARAVEXT_ROUTER_ROUTE_NAMING", cfg.RouteNaming)
+	cfg.URLIntended = env.Bool("LARAVEXT_ROUTER_URL_INTENDED_IS_ENABLED", cfg.URLIntended)
+	cfg.CaseSensitive = env.Bool("LARAVEXT_ROUTER_IS_CASE_SENSITIVE", cfg.CaseSensitive)
+	cfg.RouteNaming = env.Bool("LARAVEXT_ROUTER_ROUTE_NAMING_IS_ENABLED", cfg.RouteNaming)
 	if extensions := env.List("LARAVEXT_FILE_EXTENSIONS"); len(extensions) > 0 {
 		cfg.Extensions = extensions
 	}
-	cfg.SSR.Enabled = env.Bool("LARAVEXT_SSR", cfg.SSR.Enabled)
-	cfg.SSR.URL = env.String("LARAVEXT_SSR_URL", cfg.SSR.URL)
-	if headers := env.List("LARAVEXT_SSR_FORWARDED_HEADERS"); len(headers) > 0 {
+	cfg.SSR.Enabled = env.Bool("LARAVEXT_JAVASCRIPT_SERVER_SIDE_RENDERING_ENABLED", cfg.SSR.Enabled)
+	cfg.SSR.URL = env.String("LARAVEXT_JAVASCRIPT_SERVER_SIDE_RENDERING_URL", cfg.SSR.URL)
+	if headers := env.List("LARAVEXT_JAVASCRIPT_SERVER_SIDE_RENDERING_FORWARDED_HEADERS"); len(headers) > 0 {
 		cfg.SSR.ForwardedHeaders = headers
 	}
 

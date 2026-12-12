@@ -253,11 +253,42 @@ func TestForcePageVisitAnswersVisitsWithTheRootView(t *testing.T) {
 }
 
 func TestTheEnvironmentConfiguresThePackage(t *testing.T) {
-	client := newApp(t, app{env: map[string]string{"LARAVEXT_FORCE_PAGE_VISIT": "true", "LARAVEXT_ROUTER_ROUTE_NAMING": "false"}})
+	var forwarded http.Header
+	ssr := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		forwarded = r.Header.Clone()
+		_, _ = io.WriteString(w, "<html>rendered</html>")
+	}))
+	defer ssr.Close()
 
+	client := newApp(t, app{env: map[string]string{
+		"LARAVEXT_FORCE_PAGE_VISIT":                                   "true",
+		"LARAVEXT_ROUTER_ROUTE_NAMING_IS_ENABLED":                     "false",
+		"LARAVEXT_ROUTER_IS_CASE_SENSITIVE":                           "true",
+		"LARAVEXT_JAVASCRIPT_SERVER_SIDE_RENDERING_ENABLED":           "true",
+		"LARAVEXT_JAVASCRIPT_SERVER_SIDE_RENDERING_URL":               ssr.URL,
+		"LARAVEXT_JAVASCRIPT_SERVER_SIDE_RENDERING_FORWARDED_HEADERS": "X-Tenant",
+	}})
+
+	client.Get("/blog/post").AssertNotFound()
+	client.Get("/Blog/Post").AssertOK()
+
+	visit(client).WithHeader("X-Tenant", "acme").Get("/dashboard").AssertOK().AssertSee("<html>rendered</html>")
+	if forwarded.Get("X-Tenant") != "acme" || forwarded.Get("Accept-Language") != "" {
+		t.Errorf("forwarded headers: %v", forwarded)
+	}
+
+	ssr.Close()
 	data := scriptPageData(t, visit(client).Get("/dashboard").AssertOK().Body)
 	if data.RouteName != nil {
 		t.Errorf("route name %q", value(data.RouteName))
+	}
+}
+
+func TestTheIntendedURLCanBeLeftInTheSession(t *testing.T) {
+	client := newApp(t, app{env: map[string]string{"LARAVEXT_ROUTER_URL_INTENDED_IS_ENABLED": "false"}})
+
+	if data := visit(client).Get("/dashboard").AssertOK().JSON[answer]().PageData; data.URLIntended != nil {
+		t.Errorf("url intended %q", value(data.URLIntended))
 	}
 }
 

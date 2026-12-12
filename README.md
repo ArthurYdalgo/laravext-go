@@ -132,22 +132,24 @@ The data is one value, or names and values in pairs. It is JSON with `<`, `>`, `
 
 ## Server-side rendering
 
-With `LARAVEXT_SSR=true`, full page loads are posted as `{"html": ...}` to `LARAVEXT_SSR_URL` (`http://127.0.0.1:13714/render`), and its answer is sent instead. Only the headers in `LARAVEXT_SSR_FORWARDED_HEADERS` (`Cookie,Accept-Language,User-Agent`) go with it. A failing or slow server (5 seconds) is reported, and the page is sent unrendered for the client to render. `laravext.WithoutSSR(r)` skips it for one request.
+With `LARAVEXT_JAVASCRIPT_SERVER_SIDE_RENDERING_ENABLED=true`, full page loads are posted as `{"html": ...}` to `LARAVEXT_JAVASCRIPT_SERVER_SIDE_RENDERING_URL` (`http://localhost:13714/render`), and its answer is sent instead. Only the headers in `LARAVEXT_JAVASCRIPT_SERVER_SIDE_RENDERING_FORWARDED_HEADERS` (`Cookie,Accept-Language,User-Agent`) go with it. A failing or slow server (5 seconds) is reported, and the page is sent unrendered for the client to render. `laravext.WithoutSSR(r)` skips it for one request.
 
 ## Configuration
+
+The variables are the PHP package's, so a `.env` carries over. `LARAVEXT_FILE_EXTENSIONS` and `LARAVEXT_JAVASCRIPT_SERVER_SIDE_RENDERING_FORWARDED_HEADERS` are config keys without a variable in PHP.
 
 | Variable | Default | |
 | --- | --- | --- |
 | `LARAVEXT_ROOT_VIEW` | `app` | The root view |
 | `LARAVEXT_VERSION` | Vite manifest hash | The asset version; a client with another one reloads the page |
 | `LARAVEXT_FORCE_PAGE_VISIT` | `false` | Answer visits with full page loads |
-| `LARAVEXT_URL_INTENDED` | `true` | Send and pull the session's `url.intended` |
-| `LARAVEXT_ROUTER_CASE_SENSITIVE` | `false` | Keep the case of directories in URIs |
-| `LARAVEXT_ROUTER_ROUTE_NAMING` | `true` | Name the routes |
+| `LARAVEXT_ROUTER_URL_INTENDED_IS_ENABLED` | `true` | Send and pull the session's `url.intended` |
+| `LARAVEXT_ROUTER_IS_CASE_SENSITIVE` | `false` | Keep the case of directories in URIs |
+| `LARAVEXT_ROUTER_ROUTE_NAMING_IS_ENABLED` | `true` | Name the routes |
 | `LARAVEXT_FILE_EXTENSIONS` | `jsx,tsx,js,ts,vue` | Extensions of convention files |
-| `LARAVEXT_SSR` | `false` | Render full page loads on the SSR server |
-| `LARAVEXT_SSR_URL` | `http://127.0.0.1:13714/render` | |
-| `LARAVEXT_SSR_FORWARDED_HEADERS` | `Cookie,Accept-Language,User-Agent` | |
+| `LARAVEXT_JAVASCRIPT_SERVER_SIDE_RENDERING_ENABLED` | `false` | Render full page loads on the SSR server |
+| `LARAVEXT_JAVASCRIPT_SERVER_SIDE_RENDERING_URL` | `http://localhost:13714/render` | |
+| `LARAVEXT_JAVASCRIPT_SERVER_SIDE_RENDERING_FORWARDED_HEADERS` | `Cookie,Accept-Language,User-Agent` | |
 
 Functions passed to `laravext.New` run after the environment is read, and win over it:
 
