@@ -1,10 +1,43 @@
-# laravext-go
+<p align="center">
+<a href="https://laravext.dev" target="_blank">
+  <img width="150" src="https://github.com/ArthurYdalgo/laravext/blob/main/docs/static/images/logo/laravext.png?raw=true"/></a>
+</p>
 
-Laravext for [Laravel for Go](https://github.com/laravel/go): file-based routing from a nexus directory of React or Vue pages, strands, and the server side of the protocol spoken by `@laravext/react` and `@laravext/vue3`. The JSON it sends matches the PHP package, so the clients work unchanged.
+<p align="center">
+<a href="https://pkg.go.dev/github.com/arthurydalgo/laravext-go"><img src="https://pkg.go.dev/badge/github.com/arthurydalgo/laravext-go.svg" alt="Go Reference"></a>
+<a href="https://github.com/ArthurYdalgo/laravext-go/tags"><img src="https://img.shields.io/github/v/tag/ArthurYdalgo/laravext-go?label=version" alt="Latest Version"></a>
+<a href="https://github.com/ArthurYdalgo/laravext-go/blob/main/go.mod"><img src="https://img.shields.io/github/go-mod/go-version/ArthurYdalgo/laravext-go" alt="Go Version"></a>
+
+</p>
+
+# Laravext for Go
+
+Welcome to the Laravext for Go repo!
+
+This is the [Laravel for Go](https://github.com/laravel/go) port of Laravext: file-based routing from a nexus directory of React or Vue pages, strands, and the server side of the protocol spoken by `@laravext/react` and `@laravext/vue3`. The JSON it sends matches the PHP package, so the clients work unchanged.
+
+Here are some useful links:
+- [Documentation](https://laravext.dev)
+- [Go Package Reference](https://pkg.go.dev/github.com/arthurydalgo/laravext-go)
+- [Go React Starter Kit Repo](https://github.com/ArthurYdalgo/laravext-go-react-starter-kit)
+- [Docs/NPM Packages Repo](https://github.com/ArthurYdalgo/laravext)
+- [Packagist Repo (PHP package)](https://github.com/ArthurYdalgo/laravext-packagist)
+- [NPM @laravext/vue3](https://www.npmjs.com/package/@laravext/vue3)
+- [NPM @laravext/react](https://www.npmjs.com/package/@laravext/react)
+- [Youtube](https://www.youtube.com/@laravext)
+- [Discord](https://dsc.gg/laravext)
+
+## Documentation
+
+The documentation is available at [laravext.dev](https://laravext.dev). It's written for the PHP package, but the nexus conventions, the frontend side and the configuration variables are the same here, so most of it applies as is. What's specific to Go (setup, route options, strands as view functions) is covered below, and the [differences from the PHP package](#differences-from-the-php-package) are listed at the end. If you find any errors, or have any suggestions, feel free to open an issue or a PR.
+
+## Installation
 
 ```sh
 go get github.com/arthurydalgo/laravext-go
 ```
+
+On the frontend, install `@laravext/react` or `@laravext/vue3` as described in the [quickstart guide](https://laravext.dev/docs/quickstart), then wire up the Go side as shown below. If you'd rather start from something that already works, the [Laravext Go React Starter Kit](https://github.com/ArthurYdalgo/laravext-go-react-starter-kit) has authentication, settings and a dashboard set up with Laravext for Go, React, TypeScript and Tailwind.
 
 ## Setup
 
